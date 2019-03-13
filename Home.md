@@ -60,6 +60,8 @@ The global object is the root executing environment where global properties are 
 -   **{V8Engine}.DynamicGlobalObject**  – This is the same reference as the first one, EXCEPT it is type-cast to “dynamic” for you! You can simply store properties on it like “`{V8Engine}.DynamicGlobalObject.x = 0`”.  
     ***Note:*** When accessing dynamic properties, they will usually be of type “`InternalHandle`”; _however_, if the handle represents a managed object, the managed object will be returned instead. If you know this in advance, you can simply type cast directly to the managed object type. If not, then no worries, since the manage types implemented by V8.NET implicitly convert to “InternalHandle” types anyhow.
 
+If needed, you can create a custom global object using an `ObjectTemplate`.  You must first pass `false` to the engine constructor, create and configure the object template, then call `{V8Engine}.CreateContext()` with the template.  Once you have a context you can assign it as the current context using `{V8Engine}.SetContext()`.
+
 # Handles
 
 Handles wrap native V8 handles and are used to keep track of them. V8 handles are never disposed (cached) until they are no longer in use, so it is important to make sure to dispose of handles when they are no longer needed. Fortunately, you can use the “Handle” type and let the garbage collector take care of it for you, or call “Dispose()” yourself if you’d like to release it back more quickly. There are two types of handles (though they both function nearly the same):
