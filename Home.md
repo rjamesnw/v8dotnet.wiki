@@ -44,7 +44,7 @@ All of these files MUST exist in your "bin\Debug|Release" folders.
 
 ## How the libraries load
 
-When V8.NET.dll loads, it looks for the `x86` or `x64` native libraries.  It has a loader class that searches commonly known locations, such as the current working folder, the DLL location (bin and nuget cache), x64 and x86 sub-folders, and so on.
+When V8.NET.dll loads, it looks for the native libraries.  It has a loader class that searches commonly known locations, such as the current working folder, the DLL location (bin and nuget cache), x64 and x86 sub-folders, and so on.
 
 _Tip_: Set `Loader.AlternateRootSubPath` to a sub-directory (defaults to 'V8.NET') to act as an alternate sub-folder to check for. For instance, if using Visual Studio, you could create a "V8.NET" folder in your project, then dump the V8.NET libraries there, and set all files to "Copy if newer". This may help when deploying web solutions, as the IDE will know of the files. The IDE will create 'bin\{Debug|Release}\V8.NET\{optional:x86\|x64\}' folder paths in the target output. In this case, using the default 'V8.NET' value, the V8.Net native library loader will consider the nested folder to find the required libraries, if need be.
 
