@@ -50,7 +50,7 @@ _Tip_: Set `Loader.AlternateRootSubPath` to a sub-directory (defaults to 'V8.NET
 
 # Thread Safety and Scopes
 
-While the Google V8 engine is not thread safe, it does have "[isolates](http://izs.me/v8-docs/classv8_1_1Isolate.html "Isolate V8 Doc")" to block calls while another is in progress (so many threads can use it, but only one thread can call in at a time). The "scopes" have also been abstracted, which makes everything a bit easier on the CLR side.  Also, in effort to make things easier, a single context is used per engine. In the future multiple contexts per engine will be supported - you'll just have to activate the one you need beforehand.
+While the Google V8 engine is not thread safe, it does have "[isolates](http://izs.me/v8-docs/classv8_1_1Isolate.html "Isolate V8 Doc")" to block calls while another is in progress (so many threads can use it, but only one thread can call in at a time). The "scopes" have also been abstracted, which makes everything a bit easier on the CLR side.
 
 # The Global Object
 
