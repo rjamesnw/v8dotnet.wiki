@@ -78,7 +78,7 @@ Handles wrap native V8 handles and are used to keep track of them. V8 handles ar
     _Note:_  `Handle` is also the based type for all managed side objects that represent native V8 objects.
 
 ### Handles in Callback Functions
-Callback functions are passed `InternalHandle` values. `InternalHandle` parameter values don’t need to be disposed. Anytime a callback is invoked, the internal handle arguments passed to the method are automatically disposed when the method returns. If you need to persist the value, make a copy of it using `.Set()` or `.KeepAlive()`.
+Callback functions are passed `InternalHandle` values. `InternalHandle` parameter values don’t need to be disposed. Anytime a callback is invoked, the internal handle arguments passed to the method are automatically disposed when the method returns. If you need to persist the value, make a copy of it using `.Set()` or `.KeepTrack()`.
 
 **Examples:**
 
@@ -87,7 +87,10 @@ The following are two examples of how to use handles.
     1.  Handle handle = v8Engine.CreateInteger(0);
     2.  var handle = (Handle)v8Engine.CreateInteger(0);
 
-In both cases, the “InternalHandle” value returned is converted to a handle object so that the native handles can be disposed when they are no longer needed. This is the recommended way to use handles.
+In both cases, the `InternalHandle` value returned is converted to a handle object so that the native handles can be disposed when they are no longer needed. This is the recommended way to use handles. If you keep the `InternalHandle` value returned by one of the `Create????()` engine methods (excluding those that create managed objects) you are then responsible to dispose of them, otherwise you'll have memory leaks.  Calling `.KeepTrack()` on internal handles adds a "tracker" to the internal handle so the GC can claim it later. If you keep track and dispose the values yourself you can save the GC some work. ;) Note that `.KeepTrack()` and `Handle h = {some internal handle)` are much the same thing, so this would not be much different
+
+    1.  Handle handle = v8Engine.CreateInteger(0);
+    2.  InternalHandle handle = v8Engine.CreateInteger(0).KeepTrack();
 
 There are three main ways to forcibly dispose handles (of any type):
 
@@ -114,16 +117,13 @@ There are three main ways to forcibly dispose handles (of any type):
 
 # Garbage Collection
 
-Garbage collection is a challenge to deal with, as normally you try never touch the GC and work around it. However, exposing managed objects to the native side means the managed side GC has  _no idea_ about native side V8 handles. V8 does have a GC itself, but as well, it also has no idea about managed objects. To make this work it is necessary to hook into the GC finalization process on both sides in order to coordinate the disposal of objects. One rule of thumb is that the managed side owns ALL wrappers to native proxy data, so disposal must start on the manage side. These are the usual rules/steps:
+Garbage collection is a challenge to deal with, as normally you try never touch the Garbage Collector (GC) and work around it. However, exposing managed objects to the native side means the managed side GC has _no idea_ about native side V8 handles. V8 does have a GC itself, but as well, it also has no idea about managed objects. To make this work it is necessary to hook into the GC finalization process on both sides in order to coordinate the disposal of objects. One rule of thumb is that the managed side owns *ALL* wrappers to native proxy data, so disposal must start on the managed side. These are the usual rules/steps:
 
-1.  The `InternalHandle` type has a reference to a shared tracker object (when returned outside the engine), and the `Handle` type tracks itself.  All handles have an internal native field `Disposed` set to 0. The `{V8Engine}.Handles_Active` property will return a list of these handles (no need to dispose the handles returned from this list).
+1.  `InternalHandle` tracks a native side handle.  It is not an object, so the GC does not get involved.  This also means you will cause memory leaks if you do not dispose of it.  An `InternalHandle` value implicitly converts to a `Handle` value for tracking purposes (to prevent memory leaks in case you forget, but that's up to you).
 
-2.  When a CLR handle loses all references to it, the `Finalizing()` method will get called by the GC (indirectly) to have itself added to a disposal queue (only if necessary, otherwise nothing happens [eg. 'Handle' objects always finalize immediately, and add an InternalHandle value to the disposal queue instead]). This is required, as calling into V8 from the finalizer thread to dispose native side V8 handles can cause deadlocks (Google V8 does not support multiple threads at the same time). Once in the disposal queue, an internal proxy field 'Disposed' is set to 1, which indicates that the managed side is now ready to dispose of the managed object. These handles can be inspected through `{V8Engine}.Handles_ManagedSideDisposeReady`.
+2. Once you dispose an object it is immediately released back into a native queue/cache for reuse. It may also be queued for disposal instead, if a script calls the managed side that then calls back to dispose handles (as a safety precaution). 
 
-3.  The worker thread reads from the disposal queue and checks the '{IV8Disposable}.CanDispose' property. If true, it will call '{IV8Disposable}.Dispose()' on the object (in essence, acting like a finalizer). If false, then it is assumed that the object is still needed by the native V8 side. In such case it is assumed that the object was "abandoned" on the manage side (no more CLR references), and is then added to an "abandoned" queue. If this is found to be a 'V8NativeObject', then the native V8 handle is marked as "weak", and the proxy ''Disposed' value is set to 2, which means that the native V8 engine will call back to dispose the object later on when no  _other_  V8 handle exists (note: just because there's no JavaScript reference doesn't mean V8 or a native side proxy object doesn't still have a reference for some reason). These handles can be inspected through '{V8Engine}.Handles_NativeSideWeak'. Items that dispose successfully (usually InternalHandle values) can be inspected through `{V8Engine}.Handles_DisposedAndCached`.
-
-4.  The queue of abandoned objects are scanned periodically (in timed short stages) to see if they can be disposed by checking the '{IV8Disposable}.CanDispose' property. Most objects that make it here are 'ObjectTemplate' and 'FunctionTemplate' objects (though others are possible). Those template objects must remain as long as any objects created from them still exist, otherwise those objects will no longer be valid. As template created objects are disposed, a reference counter is updated on the template object. When this is 0, the template object will then dispose successfully.
-
+3. Managed objects that are associated with native objects will dispose the native side automatically when the managed object is collected by the GC. This means that YOU are normally responsible to maintain a rooted reference to an object so the GC doesn't claim it. That said, there is a trick to create a managed side object alive without you needing to keep track.  Calling `.KeepAlive()` will root and object and make the native handle weak.  As soon as the V8 engine no longer has any other references, a registered native GC callback will call back into the managed side and clear the rooted reference, allowing the managed object to be claimed by the GC.
 
 # Integration into ASP.NET:
 
