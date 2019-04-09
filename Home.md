@@ -18,10 +18,11 @@ To begin using V8.NET, you must do the following:
 To start using it, just create an instance of `V8Engine` and execute commands within a V8 scope. Here’s a simple “Console” application example.
 
     1.  var V8Engine = new V8Engine(); // (note: you can pass in "false" to create your own context)
-    2.  Handle result = v8Engine.Execute("/* Some JavaScript Code Here */", "My V8.NET Console");
-    3.  Console.WriteLine(result.AsString); // (or "(string)result")
-    4.  Console.WriteLine("Press any key to continue ...");
-    5.  Console.ReadKey();
+    2.  v8Engine.Execute("function foo(s) { /* Some JavaScript Code Here */ return s; }", "My V8.NET Console");
+    3.  Handle result = v8Engine.DynamicGlobalObject.foo("bar!");
+    4.  Console.WriteLine(result.AsString); // (or cast using "(string)result")
+    5.  Console.WriteLine("Press any key to continue ...");
+    6.  Console.ReadKey();
 
 **Another quick start example can be found here:** https://gist.github.com/rjamesnw/5ee5a0a2a769b321e1d0
 
