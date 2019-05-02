@@ -78,6 +78,8 @@ Handles wrap native V8 handles and are used to keep track of them. V8 handles ar
 
     _Note:_  `Handle` is also the based type for all managed side objects that represent native V8 objects.
 
+Handles also come with many useful functions, such as calling functions by name given as a string. It would be wise to review all the features available to you, since most everything revolves around handles.
+
 ### Handles in Callback Functions
 Callback functions are passed `InternalHandle` values. `InternalHandle` parameter values don’t need to be disposed. Anytime a callback is invoked, the internal handle arguments passed to the method are automatically disposed when the method returns. If you need to persist the value, make a copy of it using `.Set()` or `.KeepTrack()`.
 
