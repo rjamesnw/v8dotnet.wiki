@@ -116,6 +116,19 @@ There are three main ways to forcibly dispose handles (of any type):
     19.  }
     20.  finally { internalHandle.Dispose(); }
 
+# Implicit Type Binding
+
+V8.Net supports binding CLR types to the V8 engine. Typically, binding follows this pattern:
+
+1. When you call `{V8Engine}.RegisterType(typeof(MyClassType))`, a `TypeBinder` instance is created to wrap the type by analyzing all data members and inherited based types. This information is cached internally for quick lookup later.
+2. When you assign a type (i.e. `engine.GlobalObject.SetProperty(typeof(MyClassType))`, a property named 'MyClassType' gets created/set with a special function (from `TypeBinder`) that represents the STATIC side of the type.  That function can be used to create instances of the CLR type.
+
+Example: https://gist.github.com/rjamesnw/6a0b107c22a4b702d8de45944959be62
+
+You don't need to register types first.  Calling `engine.GlobalObject.SetProperty(typeof(MyClassType))` will do so automatically; however, recursive type inclusion is not enabled by default, which will protect against exposing all nested types. `RegisterType()` has a flag that allows including all nested types automatically.
+
+The type binder does not iterate over all nested types when a type becomes registered.  Types are only registered (reflected over and cached) as they are seen/accessed, unless you manually registered expected types in advance.
+
 # Garbage Collection
 
 Garbage collection is a challenge to deal with, as normally you try never touch the Garbage Collector (GC) and work around it. However, exposing managed objects to the native side means the managed side GC has _no idea_ about native side V8 handles. V8 does have a GC itself, but as well, it also has no idea about managed objects. To make this work it is necessary to hook into the GC finalization process on both sides in order to coordinate the disposal of objects. One rule of thumb is that the managed side owns *ALL* wrappers to native proxy data, so disposal must start on the managed side. These are the usual rules/steps:
