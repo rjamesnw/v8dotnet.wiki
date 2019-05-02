@@ -120,7 +120,11 @@ There are three main ways to forcibly dispose handles (of any type):
 
 # Implicit Type Binding
 
-V8.Net supports binding CLR types to the V8 engine. Typically, binding follows this pattern:
+V8.Net supports binding CLR types to the V8 engine. A "Type Binder" is a wrapper the reflects over and caches type information.  An "Object Binder" is a CLR object created FROM a "Type Binder" that gets a V8 Native Object assigned to it for your custom type. When JavaScript access properties on the native object, callbacks are executed from V8 to the CLR side to read the CLR object members. The object binder uses the type binder assigned to it to create "getters" and "setters" for the instance (among other things; as needed, and then cached also).
+
+Note: It would not make sense to inherit from `V8NativeObject` (or other derived type) and then register your type with the type binder. A `V8NativeObject` already gets a native object assigned to it (if you create it via `engine.CreateObject<T>()`), so you'd actually end up with two native objects (and odd behavior).  Also, calling `new V8NativeObject_ORDerivedType()` is not supported (you must use the engine to create an instance).
+
+Typically, binding follows this pattern:
 
 1. When you call `{V8Engine}.RegisterType(typeof(MyClassType))`, a `TypeBinder` instance is created to wrap the type by analyzing all data members and inherited based types. This information is cached internally for quick lookup later.
 2. When you assign a type (i.e. `engine.GlobalObject.SetProperty(typeof(MyClassType))`, a property named 'MyClassType' gets created/set with a special function (from `TypeBinder`) that represents the STATIC side of the type.  That function can be used to create instances of the CLR type.
